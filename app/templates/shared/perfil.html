@@ -10,6 +10,30 @@
         <div class="row">
             <div class="col-xl-9 col-lg-10 mx-auto">
 
+{% if usuario_logado.eh_suap %}
+                <article class="content-block bg-faded rounded p-4 p-lg-5">
+                    <h3 class="section-title">Meus dados</h3>
+                    <p class="form-text">Estes dados vêm do SUAP e são atualizados automaticamente a cada vez que você entra. Não podem ser editados aqui.</p>
+                    <dl class="mb-0">
+                        <dt>Nome</dt><dd>{{ usuario_logado.nome }}</dd>
+                        <dt>E-mail</dt><dd>{{ usuario_logado.email }}</dd>
+                        <dt>Matrícula</dt><dd>{{ usuario_logado.matricula }}</dd>
+                    </dl>
+                </article>
+
+                <article class="content-block bg-faded rounded p-4 p-lg-5">
+                    <h3 class="section-title">Excluir minha conta</h3>
+                    {% if protegida %}
+                    <p class="mb-0">Esta é a conta do administrador inicial: ela só pode ser alterada pelo arquivo <code>.env</code> ou pelo banco de dados.</p>
+                    {% else %}
+                    <p>Esta ação apaga seu cadastro{% if usuario_logado.perfil != 'Admin' %}, suas mensagens e seus resultados de quiz{% endif %}{% if usuario_logado.perfil == 'Admin' %} e retira sua matrícula da lista de administradores autorizados{% endif %} e não pode ser desfeita.</p>
+                    <form method="POST" action="{{ url_for('perfil.perfil_excluir') }}" onsubmit="return confirm('Tem certeza? Esta ação não pode ser desfeita.');" novalidate>
+                        {{ acao_form.hidden_tag() }}
+                        <button type="submit" class="btn btn-outline-danger">Excluir minha conta</button>
+                    </form>
+                    {% endif %}
+                </article>
+{% else %}
                 <article class="content-block bg-faded rounded p-4 p-lg-5">
                     <h3 class="section-title">Atualizar cadastro</h3>
                     <form method="POST" novalidate>
@@ -36,14 +60,6 @@
                                 {{ errors(form.confirmar_nova) }}
                             </div>
                         </div>
-                        {% if usuario_logado.perfil == 'Admin' %}
-                        <div class="mb-3">
-                            {{ form.codigo_admin.label(class="form-label") }}
-                            {{ form.codigo_admin(class="form-control", autocomplete="off") }}
-                            <div class="form-text">Necessário para salvar qualquer alteração.</div>
-                            {{ errors(form.codigo_admin) }}
-                        </div>
-                        {% endif %}
                         <div class="mb-4">
                             {{ form.senha_atual.label(class="form-label") }}
                             {{ form.senha_atual(class="form-control", autocomplete="current-password") }}
@@ -65,6 +81,7 @@
                         {{ excluir_form.submit(class="btn btn-outline-danger") }}
                     </form>
                 </article>
+{% endif %}
             </div>
         </div>
     </div>

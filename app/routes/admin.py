@@ -2,7 +2,8 @@
 from flask import Blueprint, render_template, request, flash, redirect, url_for, g, abort, jsonify
 from app.constantes import PERFIL_ESTUDANTE, PERFIL_ADMIN, PERFIL_PUBLICO, PAGINAS_FIXAS, TIPO_COMENTARIO
 from app.forms import PublicacaoForm, RespostaForm
-from app.services import (UsuarioService, ConteudoService, FeedbackService, EmailService, ImagemService,
+from app.forms import PublicacaoForm, RespostaForm, MatriculaForm
+from app.services import (UsuarioService, MatriculaService, ConteudoService, FeedbackService, EmailService, ImagemService,
                           RespostaService, PaginaService, filtro, mensagens_email)
 from app.utils import perfis_permitidos, exigir_csrf, recente
 
@@ -68,6 +69,7 @@ def admin():
                 flash(f"Publicação '{form.titulo.data}' salva com sucesso!", "success")
                 _processar_uploads(novo.id, None)          # imagens enviadas junto com o conteúdo
                 return redirect(url_for('admin.admin'))
+            
 
     feedbacks = FeedbackService.listar_todos()
     conteudos = ConteudoService.listar_todos()
@@ -79,7 +81,9 @@ def admin():
     novos_de_outros = [c for c in conteudos if c.autor_id != g.usuario.id and recente(c.data_criacao, 7)]
     return render_template('admin/admin.html', usuarios=usuarios, form=form, texto=texto, erro_texto=erro_texto,
                            conteudos=conteudos, novos_de_outros=novos_de_outros, feedbacks=feedbacks,
-                           respostas=RespostaService.mapa(feedbacks), paginas_fixas=PAGINAS_FIXAS)
+                           respostas=RespostaService.mapa(feedbacks), paginas_fixas=PAGINAS_FIXAS,
+                           matriculas=MatriculaService.listar(), matricula_form=MatriculaForm(),
+                           minha_matricula=g.usuario.matricula)
 
 
 @bp.route('/admin/conteudo/<int:conteudo_id>/editar', methods=['GET', 'POST'])
@@ -208,3 +212,41 @@ def admin_feedback_publicar(comentario_id):
     else:
         flash("Mensagem publicada no site." if publicar else "Mensagem retirada do site.", "success" if publicar else "info")
     return redirect(url_for('admin.admin') + '#feedbacks')
+
+@bp.route('/admin/usuario/<int:usuario_id>/excluir', methods=['POST'])
+@perfis_permitidos(PERFIL_ADMIN)
+def admin_usuario_excluir(usuario_id):
+    """Administrador exclui Estudantes e Público externo (administradores saem pela lista de autorizados)."""
+    exigir_csrf()
+    alvo = UsuarioService.buscar_por_id(usuario_id)
+    if alvo is None:
+        abort(404)
+    if alvo.perfil not in (PERFIL_ESTUDANTE, PERFIL_PUBLICO):
+        flash("Administradores não são excluídos aqui: remova a matrícula da lista de autorizados.", "danger")
+    else:
+        UsuarioService.excluir(alvo.id)
+        flash(f"Usuário {alvo.nome} excluído.", "info")
+    return redirect(url_for('admin.admin') + '#usuarios')
+
+
+@bp.route('/admin/matriculas/adicionar', methods=['POST'])
+@perfis_permitidos(PERFIL_ADMIN)
+def admin_matricula_adicionar():
+    form = MatriculaForm()
+    if not form.validate_on_submit():
+        flash("Informe a matrícula do SUAP.", "danger")
+    else:
+        ok, erro = MatriculaService.adicionar(form.matricula.data)
+        flash("Matrícula autorizada. Ela entra como administrador no próximo login pelo SUAP."
+              if ok else erro, "success" if ok else "danger")
+    return redirect(url_for('admin.admin') + '#autorizados')
+
+
+@bp.route('/admin/matriculas/<int:matricula_id>/remover', methods=['POST'])
+@perfis_permitidos(PERFIL_ADMIN)
+def admin_matricula_remover(matricula_id):
+    exigir_csrf()
+    ok, erro = MatriculaService.remover(matricula_id, g.usuario.matricula)
+    flash("Matrícula removida da lista e acesso de administrador revogado." if ok else erro,
+          "info" if ok else "danger")
+    return redirect(url_for('admin.admin') + '#autorizados')

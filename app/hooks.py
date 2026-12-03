@@ -1,13 +1,14 @@
 """Ganchos da aplicação: sessão/login obrigatório, variáveis de template e páginas de erro."""
 from flask import render_template, request, flash, redirect, url_for, session, g
 from app import app
-from app.constantes import PAGINAS_FIXAS, ROTA_POR_TEMA, MENU_CONTEUDOS
+from app.constantes import PERFIL_ADMIN, PAGINAS_FIXAS, ROTA_POR_TEMA, MENU_CONTEUDOS
 from app.forms import AcaoForm
-from app.services import UsuarioService, ConteudoService, ImagemService, PaginaService, imagem_texto
+from app.services import UsuarioService, MatriculaService, ConteudoService, ImagemService, PaginaService, imagem_texto
 
-# Únicas rotas acessíveis SEM login. Todas as demais exigem sessão (ver carregar_usuario).
+
 ENDPOINTS_PUBLICOS = {'acesso.auth', 'acesso.cadastro', 'acesso.confirmar_cadastro', 'static',
-                      'acesso.esqueci_senha', 'acesso.redefinir_senha'}
+                      'acesso.esqueci_senha', 'acesso.redefinir_senha',
+                      'acesso.login_suap', 'acesso.login_suap_callback'}
 
 
 @app.before_request
@@ -21,11 +22,11 @@ def carregar_usuario():
         g.usuario = UsuarioService.buscar_por_id(usuario_id)
         if g.usuario is None:          # conta foi excluída enquanto a sessão estava aberta
             session.clear()
-    if request.endpoint is None or request.endpoint in ENDPOINTS_PUBLICOS:
-        return
-    if g.usuario is None:
-        flash("Faça login para acessar o SiteBio.", "info")
-        return redirect(url_for('acesso.auth'))
+        elif g.usuario.perfil == PERFIL_ADMIN and not MatriculaService.admin_continua_autorizado(g.usuario):
+            # matrícula saiu da lista de autorizados: o privilégio cai na hora
+            session.clear()
+            g.usuario = None
+            flash("Seu acesso de administrador não está mais autorizado.", "danger")
 
 
 @app.context_processor

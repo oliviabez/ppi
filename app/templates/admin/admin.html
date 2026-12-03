@@ -106,17 +106,24 @@
                 </article>
 
                 <!-- Usuários cadastrados -->
-                <article class="content-block bg-faded rounded p-4 p-lg-5">
+                <article class="content-block bg-faded rounded p-4 p-lg-5" id="usuarios">
                     <h3 class="section-title">Usuários cadastrados</h3>
                     {% for perfil, rotulo in [('Estudante', 'Estudantes'), ('Publico', 'Público externo'), ('Admin', 'Administradores')] %}
                     <h4 class="h5 mt-3">{{ rotulo }} ({{ usuarios[perfil]|length }})</h4>
                     {% if usuarios[perfil] %}
                     <div class="table-responsive">
                         <table class="table table-bio">
-                            <thead><tr><th>Nome</th><th>E-mail</th><th>Cadastro</th></tr></thead>
+                            <thead><tr><th>Nome</th><th>E-mail</th><th>Cadastro</th>{% if perfil != 'Admin' %}<th>Ações</th>{% endif %}</tr></thead>
                             <tbody>
                                 {% for u in usuarios[perfil] %}
-                                <tr><td>{{ u.nome }}</td><td>{{ u.email }}</td><td>{{ u.data_cadastro|data_br if u.data_cadastro else '—' }}</td></tr>
+                                <tr><td>{{ u.nome }}</td><td>{{ u.email }}</td><td>{{ u.data_cadastro|data_br if u.data_cadastro else '—' }}</td>
+                                    {% if perfil != 'Admin' %}<td class="text-nowrap">
+                                        <form method="POST" action="{{ url_for('admin.admin_usuario_excluir', usuario_id=u.id) }}" class="d-inline" onsubmit="return confirm('Excluir {{ u.nome|e }}? Suas mensagens e resultados também serão apagados.');">
+                                            {{ acao_form.hidden_tag() }}
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">Excluir</button>
+                                        </form>
+                                    </td>{% endif %}
+                                </tr>
                                 {% endfor %}
                             </tbody>
                         </table>
@@ -126,6 +133,83 @@
                     {% endif %}
                     {% endfor %}
                 </article>
+
+                                <!-- Administradores autorizados (SUAP) -->
+                <article class="content-block bg-faded rounded p-4 p-lg-5" id="autorizados">
+                    <h3 class="section-title">Administradores autorizados (SUAP)</h3>
+                    <p class="small">Quem tem a matrícula nesta lista entra como administrador ao fazer login pelo SUAP. Remover uma matrícula revoga o acesso na hora e exclui a conta de administrador correspondente.</p>
+                    <form method="POST" action="{{ url_for('admin.admin_matricula_adicionar') }}" class="row g-2 align-items-end mb-3" novalidate>
+                        {{ matricula_form.hidden_tag() }}
+                        <div class="col-sm-6 col-md-5">
+                            {{ matricula_form.matricula.label(class="form-label") }}
+                            {{ matricula_form.matricula(class="form-control", autocomplete="off") }}
+                        </div>
+                        <div class="col-auto">{{ matricula_form.submit(class="btn btn-primary") }}</div>
+                    </form>
+                    <div class="table-responsive">
+                        <table class="table table-bio">
+                            <thead><tr><th>Matrícula</th><th>Conta</th><th>Ações</th></tr></thead>
+                            <tbody>
+                                {% for m in matriculas %}
+                                <tr>
+                                    <td>{{ m.matricula }}{% if m.protegida %} <small>(administrador inicial, protegida)</small>{% endif %}{% if m.matricula == minha_matricula %} <small>(você)</small>{% endif %}</td>
+                                    <td>{{ m.nome or 'Ainda não entrou' }}</td>
+                                    <td class="text-nowrap">
+                                        {% if m.protegida or m.matricula == minha_matricula %}
+                                        <small>Não pode ser removida</small>
+                                        {% else %}
+                                        <form method="POST" action="{{ url_for('admin.admin_matricula_remover', matricula_id=m.id) }}" class="d-inline" onsubmit="return confirm('Remover esta matrícula e revogar o acesso de administrador?');">
+                                            {{ acao_form.hidden_tag() }}
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">Remover</button>
+                                        </form>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr><td colspan="3">Nenhuma matrícula autorizada. Defina <code>SITEBIO_ADMIN_MATRICULA</code> no .env.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </article>
+                <!-- Administradores autorizados (SUAP) -->
+                <article class="content-block bg-faded rounded p-4 p-lg-5" id="autorizados">
+                    <h3 class="section-title">Administradores autorizados (SUAP)</h3>
+                    <p class="small">Quem tem a matrícula nesta lista entra como administrador ao fazer login pelo SUAP. Remover uma matrícula revoga o acesso na hora e exclui a conta de administrador correspondente.</p>
+                    <form method="POST" action="{{ url_for('admin.admin_matricula_adicionar') }}" class="row g-2 align-items-end mb-3" novalidate>
+                        {{ matricula_form.hidden_tag() }}
+                        <div class="col-sm-6 col-md-5">
+                            {{ matricula_form.matricula.label(class="form-label") }}
+                            {{ matricula_form.matricula(class="form-control", autocomplete="off") }}
+                            </div>
+                            <div class="col-auto">{{ matricula_form.submit(class="btn btn-primary") }}</div>
+                            </form>
+                            <div class="table-responsive">
+                                <table class="table table-bio">
+                                    <thead><tr><th>Matrícula</th><th>Conta</th><th>Ações</th></tr></thead>
+                                    <tbody>
+                                            {% for m in matriculas %}
+                                            <tr>
+                                                <td>{{ m.matricula }}{% if m.protegida %} <small>(administrador inicial, protegida)</small>{% endif %}{% if m.matricula == minha_matricula %} <small>(você)</small>{% endif %}</td>
+                                                <td>{{ m.nome or 'Ainda não entrou' }}</td>
+                                                <td class="text-nowrap">
+                                                    {% if m.protegida or m.matricula == minha_matricula %}
+                                                    <small>Não pode ser removida</small>
+                                                    {% else %}
+                                                    <form method="POST" action="{{ url_for('admin.admin_matricula_remover', matricula_id=m.id) }}" class="d-inline" onsubmit="return confirm('Remover esta matrícula e revogar o acesso de administrador?');">
+                                                        {{ acao_form.hidden_tag() }}
+                                                        <button type="submit" class="btn btn-sm btn-outline-danger">Remover</button>
+                                                    </form>
+                                                    {% endif %}
+                                                </td>
+                                            </tr>
+                                            {% else %}
+                                            <tr><td colspan="3">Nenhuma matrícula autorizada. Defina <code>SITEBIO_ADMIN_MATRICULA</code> no .env.</td></tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </article>    
 
                 <!-- Feedbacks -->
                 <article class="content-block bg-faded rounded p-4 p-lg-5" id="feedbacks">

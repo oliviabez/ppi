@@ -33,17 +33,7 @@
                             {{ usuario_form.confirmar_senha(class="form-control", autocomplete="new-password") }}
                             {{ errors(usuario_form.confirmar_senha) }}
                         </div>
-                        <div class="mb-3">
-                            {{ usuario_form.perfil.label(class="form-label") }}
-                            {{ usuario_form.perfil(class="form-select") }}
-                            {{ errors(usuario_form.perfil) }}
-                        </div>
-                        <div class="mb-4" id="bloco-codigo-admin">
-                            {{ usuario_form.codigo_admin.label(class="form-label") }}
-                            {{ usuario_form.codigo_admin(class="form-control", autocomplete="off") }}
-                            <div class="form-text">Necessário apenas para criar conta de administrador. É o código da equipe; ele também será pedido no login.</div>
-                            {{ errors(usuario_form.codigo_admin) }}
-                        </div>
+                        <p class="form-text mb-4">Este cadastro é para o <strong>público externo</strong>. Estudantes e administradores não precisam se cadastrar: entram com o SUAP na tela de login.</p>
                         {{ usuario_form.submit(class="btn btn-secondary btn-xl w-100", value="Enviar código para o e-mail") }}
                     </form>
                     <p class="text-center mt-4 mb-0">Já tem conta? <a href="{{ url_for('acesso.auth') }}">Voltar para o login</a></p>
@@ -52,19 +42,4 @@
         </div>
     </div>
 </section>
-{% endblock %}
-
-{% block scripts %}
-<script>
-    // Mostra os campos de código de administrador só quando o perfil Administrador está selecionado.
-    // (A validação de verdade é feita no servidor, em UsuarioService.validar_cadastro.)
-    (function () {
-        var perfil = document.getElementById('cad-perfil');
-        var bloco = document.getElementById('bloco-codigo-admin');
-        if (!perfil || !bloco) return;
-        function atualizar() { bloco.style.display = perfil.value === 'Admin' ? '' : 'none'; }
-        perfil.addEventListener('change', atualizar);
-        atualizar();
-    })();
-</script>
 {% endblock %}

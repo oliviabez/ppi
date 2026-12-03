@@ -1,5 +1,6 @@
 """Configurações do SiteBio carregadas do ambiente (.env)."""
 import os
+from datetime import timedelta
 from pathlib import Path
 from urllib.parse import quote_plus
 
@@ -47,9 +48,11 @@ class Config:
     )
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 
-    # Código de CONVITE para criar contas de administrador. Sem valor padrão: se estiver vazio,
-    # o cadastro de administradores fica desativado (defina SITEBIO_ADMIN_CODIGO no .env).
-    ADMIN_CODIGO = os.getenv("SITEBIO_ADMIN_CODIGO", "").strip()
+    # Matrícula (SUAP) do administrador INICIAL: sempre autorizada e protegida (não pode ser
+    # removida da lista nem ter a conta excluída pela interface; só mudando aqui no .env).
+    ADMIN_MATRICULA_INICIAL = os.getenv("SITEBIO_ADMIN_MATRICULA", "").strip()
+    # Expiração automática da sessão por inatividade, em minutos.
+    PERMANENT_SESSION_LIFETIME = timedelta(minutes=int(os.getenv("SITEBIO_SESSAO_MINUTOS", "30")))
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"
     SESSION_COOKIE_SECURE = os.getenv("SITEBIO_COOKIE_SECURE", "0") == "1"
