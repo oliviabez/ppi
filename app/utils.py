@@ -13,8 +13,9 @@ def recente(data, dias=30):
 
 def pagina_inicial(usuario):
     """Para onde cada perfil vai depois do login."""
-    if usuario.perfil == PERFIL_ADMIN:
-        return url_for('admin.admin')
+    if usuario:
+        if usuario.perfil == PERFIL_ADMIN:
+            return url_for('admin.admin')
     return url_for('conteudo.modalidades')          # Estudante e Público externo
 
 

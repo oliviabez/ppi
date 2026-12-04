@@ -21,7 +21,10 @@ def _iniciar_sessao(usuario):
 @bp.route('/')
 def index():
     # Quem não está logado já foi mandado para /auth pelo carregar_usuario().
-    return redirect(pagina_inicial(g.usuario))
+    if g.usuario:
+        return redirect(pagina_inicial(g.usuario))
+    else:
+        return redirect(url_for('acesso.auth'))
 
 
 @bp.route('/auth', methods=['GET', 'POST'])
