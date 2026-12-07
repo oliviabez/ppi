@@ -8,4 +8,3 @@ from .verificacao_email import VerificacaoEmail
 from .resposta_quiz import RespostaQuiz
 from .pagina_editada import PaginaEditada
 from .config_site import ConfigSite
-from .matricula_autorizada import MatriculaAutorizada

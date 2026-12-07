@@ -48,9 +48,10 @@ class Config:
     )
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 
-    # Matrícula (SUAP) do administrador INICIAL: sempre autorizada e protegida (não pode ser
-    # removida da lista nem ter a conta excluída pela interface; só mudando aqui no .env).
-    ADMIN_MATRICULA_INICIAL = os.getenv("SITEBIO_ADMIN_MATRICULA", "").strip()
+    # Código UNIVERSAL de administrador (cadastro, login e alteração do cadastro de admins).
+    # Sem valor padrão: se estiver vazio, contas de administrador ficam desativadas
+    # (defina SITEBIO_ADMIN_CODIGO no .env).
+    ADMIN_CODIGO = os.getenv("SITEBIO_ADMIN_CODIGO", "").strip()
     # Expiração automática da sessão por inatividade, em minutos.
     PERMANENT_SESSION_LIFETIME = timedelta(minutes=int(os.getenv("SITEBIO_SESSAO_MINUTOS", "30")))
     SESSION_COOKIE_HTTPONLY = True

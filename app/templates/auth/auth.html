@@ -11,9 +11,9 @@
                     <p class="auth-boas-vindas mb-1">Plataforma educacional de Biologia &middot; IFRN</p>
                     <h3 class="section-title">Entrar no SiteBio</h3>
                     <a href="{{ url_for('acesso.login_suap') }}" class="btn btn-primary btn-xl w-100">Entrar com SUAP</a>
-                    <p class="form-text text-center mt-2 mb-3">Estudantes e administradores entram pelo SUAP.</p>
+                    <p class="form-text text-center mt-2 mb-3">Estudantes entram pelo SUAP.</p>
                     <hr>
-                    <p class="mb-2"><strong>Público externo:</strong> entre com e-mail e senha.</p>
+                    <p class="mb-2"><strong>Público externo e administradores:</strong> entre com e-mail e senha.</p>
                     <form method="POST" novalidate>
                         {{ login_form.hidden_tag() }}
                         <div class="mb-3">
@@ -21,10 +21,15 @@
                             {{ login_form.email(class="form-control", placeholder="seu@email.com", autocomplete="email") }}
                             {{ errors(login_form.email) }}
                         </div>
-                        <div class="mb-4">
+                        <div class="mb-3">
                             {{ login_form.senha.label(class="form-label") }}
                             {{ login_form.senha(class="form-control", autocomplete="current-password") }}
                             {{ errors(login_form.senha) }}
+                        </div>
+                        <div class="mb-4">
+                            {{ login_form.codigo_admin.label(class="form-label") }}
+                            {{ login_form.codigo_admin(class="form-control", autocomplete="off", placeholder="Deixe em branco se não for administrador") }}
+                            {{ errors(login_form.codigo_admin) }}
                         </div>
                         {{ login_form.submit(class="btn btn-primary btn-xl w-100") }}
                     </form>

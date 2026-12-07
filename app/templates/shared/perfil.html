@@ -23,15 +23,11 @@
 
                 <article class="content-block bg-faded rounded p-4 p-lg-5">
                     <h3 class="section-title">Excluir minha conta</h3>
-                    {% if protegida %}
-                    <p class="mb-0">Esta é a conta do administrador inicial: ela só pode ser alterada pelo arquivo <code>.env</code> ou pelo banco de dados.</p>
-                    {% else %}
-                    <p>Esta ação apaga seu cadastro{% if usuario_logado.perfil != 'Admin' %}, suas mensagens e seus resultados de quiz{% endif %}{% if usuario_logado.perfil == 'Admin' %} e retira sua matrícula da lista de administradores autorizados{% endif %} e não pode ser desfeita.</p>
+                    <p>Esta ação apaga seu cadastro, suas mensagens e seus resultados de quiz e não pode ser desfeita.</p>
                     <form method="POST" action="{{ url_for('perfil.perfil_excluir') }}" onsubmit="return confirm('Tem certeza? Esta ação não pode ser desfeita.');" novalidate>
                         {{ acao_form.hidden_tag() }}
                         <button type="submit" class="btn btn-outline-danger">Excluir minha conta</button>
                     </form>
-                    {% endif %}
                 </article>
 {% else %}
                 <article class="content-block bg-faded rounded p-4 p-lg-5">
@@ -60,11 +56,20 @@
                                 {{ errors(form.confirmar_nova) }}
                             </div>
                         </div>
-                        <div class="mb-4">
+                        <div class="mb-3">
                             {{ form.senha_atual.label(class="form-label") }}
                             {{ form.senha_atual(class="form-control", autocomplete="current-password") }}
                             {{ errors(form.senha_atual) }}
                         </div>
+                        {% if usuario_logado.perfil == 'Admin' %}
+                        <div class="mb-3">
+                            {{ form.codigo_admin.label(class="form-label") }}
+                            {{ form.codigo_admin(class="form-control", autocomplete="off") }}
+                            <div class="form-text">Necessário para salvar qualquer alteração.</div>
+                            {{ errors(form.codigo_admin) }}
+                        </div>
+                        {% endif %}
+                        <div class="mb-4"></div>
                         {{ form.submit(class="btn btn-primary btn-xl") }}
                     </form>
                 </article>

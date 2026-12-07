@@ -1,4 +1,4 @@
-from .UsuarioForm import UsuarioForm, LoginForm, PerfilForm, ExcluirContaForm, AcaoForm, MatriculaForm
+from .UsuarioForm import UsuarioForm, LoginForm, PerfilForm, ExcluirContaForm, AcaoForm
 from .ComentarioForm import ComentarioForm
 from .PublicacaoForm import PublicacaoForm
 from .QuizForm import QuizForm

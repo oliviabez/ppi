@@ -1,8 +1,9 @@
+import hmac
+from flask import current_app
 from werkzeug.security import generate_password_hash, check_password_hash
 from app import db
 from app.constantes import PERFIL_ESTUDANTE, PERFIL_PUBLICO, PERFIL_ADMIN
 from app.models.usuario import Usuario
-from app.services.MatriculaService import MatriculaService
 from app.services.AuthService import SuapAuthError
 
 
@@ -16,17 +17,33 @@ class UsuarioService:
     @staticmethod
     def cadastrar_de_verificacao(reg):
         """Cria a conta a partir do registro de verificação (e-mail já confirmado)."""
-        novo = Usuario(nome=reg.nome.strip(), email=reg.email, perfil=PERFIL_PUBLICO, senha=reg.senha_hash)
+        # Estudante nunca nasce por aqui (entra pelo SUAP): qualquer coisa fora de Admin vira Público.
+        perfil = PERFIL_ADMIN if reg.perfil == PERFIL_ADMIN else PERFIL_PUBLICO
+        novo = Usuario(nome=reg.nome.strip(), email=reg.email, perfil=perfil, senha=reg.senha_hash)
         db.session.add(novo)
         db.session.commit()
         return novo
 
+    @staticmethod
+    def codigo_admin_correto(codigo):
+        """Confere o código de administrador digitado com o do .env (SITEBIO_ADMIN_CODIGO).
+        Se o .env não define o código, ninguém passa (o acesso de admin fica desativado)."""
+        esperado = current_app.config.get('ADMIN_CODIGO', '')
+        return bool(esperado) and hmac.compare_digest((codigo or '').strip().encode(), esperado.encode())
+
     @classmethod
-    def validar_cadastro(cls, email):
-        """Regras do cadastro (público externo) que o formulário não cobre. Devolve {campo: mensagem}."""
+    def validar_cadastro(cls, email, perfil, codigo_admin):
+        """Regras do cadastro (Público externo ou Administrador) que o formulário não cobre.
+        Devolve {campo: mensagem de erro}."""
         erros = {}
         if cls.buscar_por_email(email):
             erros['email'] = "Já existe uma conta com este e-mail."
+        if perfil == PERFIL_ADMIN:
+            if not current_app.config.get('ADMIN_CODIGO'):
+                erros['codigo_admin'] = ("O cadastro de administradores está desativado "
+                                         "(SITEBIO_ADMIN_CODIGO não foi definido no .env).")
+            elif not cls.codigo_admin_correto(codigo_admin):
+                erros['codigo_admin'] = "Código de administrador incorreto."
         return erros
 
     @staticmethod
@@ -39,13 +56,17 @@ class UsuarioService:
 
     @classmethod
     def autenticar(cls, email, senha):
-        """Login por e-mail e senha: só Público externo. Contas do SUAP (sem senha) e de
-        administrador não entram por aqui (administrador entra somente pelo SUAP)."""
+        """Login por e-mail e senha: Público externo e Administrador (este ainda confere o código
+        na rota). Contas do SUAP (estudantes, sem senha) entram somente pelo SUAP."""
         usuario = cls.buscar_por_email(email)
-        if (usuario is None or not usuario.senha or usuario.matricula
-                or usuario.perfil == PERFIL_ADMIN):
+        if usuario is None or not usuario.senha or usuario.matricula:
             return None
         return usuario if check_password_hash(usuario.senha, senha) else None
+
+    @classmethod
+    def codigo_admin_confere(cls, usuario, codigo):
+        """Não-admin: sempre True. Admin: o código digitado precisa ser o do .env."""
+        return usuario.perfil != PERFIL_ADMIN or cls.codigo_admin_correto(codigo)
 
     @classmethod
     def atualizar(cls, usuario_id, dados):
@@ -61,24 +82,25 @@ class UsuarioService:
 
     @classmethod
     def entrar_via_suap(cls, dados_suap):
-        """Cria ou atualiza a conta a partir dos dados do SUAP e devolve o Usuario.
-        - Perfil: matrícula autorizada -> Admin; senão, vínculo 'Aluno' -> Estudante; senão, nega.
+        """Cria ou atualiza a conta de ESTUDANTE a partir dos dados do SUAP e devolve o Usuario.
+        - Só vínculo 'Aluno' entra; administrador NÃO entra pelo SUAP (usa e-mail, senha e código).
         - Nome e e-mail são sobrescritos pelos do SUAP a cada entrada."""
-        matricula = MatriculaService.normalizar(dados_suap.get("matricula_suap"))
+        matricula = (dados_suap.get("matricula_suap") or "").strip()
         if not matricula:
             raise SuapAuthError("O SUAP não informou a matrícula. Contate o suporte.")
-        if MatriculaService.esta_autorizada(matricula):
-            perfil = PERFIL_ADMIN
-        elif dados_suap["tipo_vinculo"] == "Aluno":
-            perfil = PERFIL_ESTUDANTE
-        else:
+        if dados_suap["tipo_vinculo"] != "Aluno":
             raise SuapAuthError(
-                "Seu vínculo no SUAP não tem acesso ao SiteBio. Só estudantes e administradores "
-                "autorizados entram pelo SUAP; o público externo usa e-mail e senha.")
+                "Seu vínculo no SUAP não tem acesso ao SiteBio. Só estudantes entram pelo SUAP; "
+                "o público externo e os administradores usam e-mail e senha.")
+        perfil = PERFIL_ESTUDANTE
 
         email = dados_suap["email"]
         usuario = Usuario.query.filter_by(matricula=matricula).first()
         outro = cls.buscar_por_email(email)
+        # Conta de administrador nunca é sobrescrita pelo SUAP (senão perderia a senha e o perfil).
+        if any(c is not None and c.perfil == PERFIL_ADMIN for c in (usuario, outro)):
+            raise SuapAuthError("Este e-mail pertence a uma conta de administrador. "
+                                "Administradores entram com e-mail, senha e código na tela de login.")
         if usuario is None and outro is not None:
             if outro.matricula and outro.matricula != matricula:
                 raise SuapAuthError("Este e-mail já está vinculado a outra matrícula. Contate o suporte.")

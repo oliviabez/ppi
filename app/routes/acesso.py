@@ -1,7 +1,6 @@
 """Login, cadastro (com confirmação do e-mail), sair e recuperação de senha."""
 from secrets import token_urlsafe
 from flask import Blueprint, render_template, request, flash, redirect, url_for, session, g
-from app.constantes import PERFIL_PUBLICO
 from app.forms import UsuarioForm, LoginForm, EsqueciSenhaForm, ConfirmarCadastroForm, RedefinirSenhaForm
 from app.services import (UsuarioService, EmailService, VerificacaoService, AuthService, SuapAuthError,
                           mensagens_email)
@@ -37,21 +36,24 @@ def auth():
 
     if request.method == 'POST' and login_form.submit.data:
         if login_form.validate_on_submit():
-            # Só Público externo entra por aqui; Estudante e Administrador entram pelo SUAP.
+            # Público externo e Administrador entram por aqui; Estudante entra pelo SUAP.
             usuario = UsuarioService.autenticar(login_form.email.data, login_form.senha.data)
-            if usuario:
+            # Administrador também precisa do código universal; quem não é admin ignora o campo.
+            if usuario and UsuarioService.codigo_admin_confere(usuario, login_form.codigo_admin.data):
                 _iniciar_sessao(usuario)
                 flash(f"Bem-vindo(a), {usuario.nome.split()[0]}!", "success")
                 return redirect(pagina_inicial(usuario))
-            # Mensagem única de propósito: não revela se foi o e-mail ou a senha que errou.
-            flash("E-mail ou senha incorretos. Estudantes e administradores entram pelo SUAP.", "danger")
+            # Mensagem única de propósito: não revela se foi o e-mail, a senha ou o código que errou.
+            flash("E-mail, senha ou código de administrador incorretos. Estudantes entram pelo SUAP.", "danger")
         else:
             flash("Erro ao realizar login. Preencha os campos corretamente.", "danger")
 
     return render_template('auth/auth.html', login_form=login_form)
+
+
 @bp.route('/login/suap')
 def login_suap():
-    """Estudante e Administrador: manda a pessoa para o SUAP (OAuth2)."""
+    """Estudante: manda a pessoa para o SUAP (OAuth2)."""
     if g.usuario:
         return redirect(pagina_inicial(g.usuario))
     state = token_urlsafe(32)
@@ -90,6 +92,7 @@ def login_suap_callback():
     flash(f"Bem-vindo(a), {usuario.nome.split()[0]}!", "success")
     return redirect(pagina_inicial(usuario))
 
+
 def _enviar_codigo_de_cadastro(form):
     """Guarda os dados do cadastro e manda o código ao e-mail. Devolve o e-mail se enviou, senão None."""
     email = form.email.data.strip().lower()
@@ -98,7 +101,7 @@ def _enviar_codigo_de_cadastro(form):
         flash(f"Já enviamos um código para este e-mail. Aguarde {espera} s para pedir outro.", "info")
         return None
     codigo = VerificacaoService.gerar(
-        'cadastro', email, nome=form.nome.data.strip(), perfil=PERFIL_PUBLICO,
+        'cadastro', email, nome=form.nome.data.strip(), perfil=form.perfil.data,
         senha_hash=UsuarioService.gerar_hash(form.senha.data))
     if not EmailService.enviar(email, 'SiteBio — confirme seu e-mail',
                                mensagens_email.codigo_verificacao(form.nome.data, codigo, 'confirmar seu cadastro')):
@@ -118,7 +121,8 @@ def cadastro():
 
     if request.method == 'POST' and usuario_form.submit.data:
         if usuario_form.validate_on_submit():
-            erros = UsuarioService.validar_cadastro(usuario_form.email.data)
+            erros = UsuarioService.validar_cadastro(usuario_form.email.data, usuario_form.perfil.data,
+                                                    usuario_form.codigo_admin.data)
             for campo, mensagem in erros.items():
                 campo_form = getattr(usuario_form, campo)
                 campo_form.errors = list(campo_form.errors) + [mensagem]
