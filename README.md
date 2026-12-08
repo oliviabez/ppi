@@ -11,6 +11,7 @@ Projeto final de PPI Biologia IFRN. Site em Flask com conteúdos de Biologia, qu
 ### Como cada perfil entra
 
 | Perfil | Como entra | Observação |
+|---|---|---|
 | Estudante | Botão **Entrar com SUAP** | Vínculo `Aluno` no SUAP. Conta criada automaticamente no primeiro acesso. |
 | Administrador | E-mail e senha, marcando **Administrador** e informando o código | Cadastro em `/cadastro`, escolhendo o perfil Administrador. |
 | Público externo | E-mail e senha | Cadastro em `/cadastro`, com confirmação por e-mail. |
@@ -124,6 +125,8 @@ Abra http://127.0.0.1:5000.
 **Importante:** não existe usuário de teste criado automaticamente. Para criar o primeiro administrador, defina `SITEBIO_ADMIN_CODIGO` no `.env`, abra `/cadastro`, escolha o perfil **Administrador** e informe o código (veja *Contas de administrador*). Sem esse código definido, o acesso de administrador fica desativado.
 
 ## Publicação com Supabase e Vercel
+
+Na Vercel, cadastre as mesmas variáveis do `.env` (com `CURRENT_DATABASE=postgresql` e `SITEBIO_COOKIE_SECURE=1`) e rode `python -m flask --app run.py db upgrade` uma vez, na sua máquina, apontando para o banco do Supabase.
 
 
 **Limitação importante — imagens enviadas:** as imagens enviadas pelo administrador são gravadas em `app/static/uploads/`. Na Vercel o disco é temporário (e somente leitura em produção), então essas imagens **podem não ser salvas ou podem desaparecer**. Os dados do banco (Supabase) ficam seguros; as imagens não. Para uso real, o ideal é guardá-las em um serviço de armazenamento, como o Supabase Storage.
