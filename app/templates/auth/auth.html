@@ -13,7 +13,7 @@
                     <a href="{{ url_for('acesso.login_suap') }}" class="btn btn-primary btn-xl w-100">Entrar com SUAP</a>
                     <p class="form-text text-center mt-2 mb-3">Estudantes entram pelo SUAP.</p>
                     <hr>
-                    <p class="mb-2"><strong>Público externo e administradores:</strong> entre com e-mail e senha.</p>
+                    <p class="mb-2"><strong>Público externo e administradores:</strong> escolha como quer entrar e use e-mail e senha.</p>
                     <form method="POST" novalidate>
                         {{ login_form.hidden_tag() }}
                         <div class="mb-3">
@@ -26,9 +26,20 @@
                             {{ login_form.senha(class="form-control", autocomplete="current-password") }}
                             {{ errors(login_form.senha) }}
                         </div>
-                        <div class="mb-4">
+                        <div class="mb-3">
+                            <span class="form-label d-block">{{ login_form.tipo_acesso.label.text }}</span>
+                            {% for opcao in login_form.tipo_acesso %}
+                            <div class="form-check form-check-inline">
+                                {{ opcao(class="form-check-input", onchange="alternarCodigoAdmin()") }}
+                                {{ opcao.label(class="form-check-label") }}
+                            </div>
+                            {% endfor %}
+                            {{ errors(login_form.tipo_acesso) }}
+                        </div>
+                        {# Só aparece quando "Administrador" está marcado (ver o script lá embaixo). #}
+                        <div class="mb-4" id="bloco-codigo-admin" hidden>
                             {{ login_form.codigo_admin.label(class="form-label") }}
-                            {{ login_form.codigo_admin(class="form-control", autocomplete="off", placeholder="Deixe em branco se não for administrador") }}
+                            {{ login_form.codigo_admin(class="form-control", autocomplete="off", placeholder="Digite o código de administrador") }}
                             {{ errors(login_form.codigo_admin) }}
                         </div>
                         {{ login_form.submit(class="btn btn-primary btn-xl w-100") }}
@@ -40,4 +51,18 @@
         </div>
     </div>
 </section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Mostra o campo do código só quando "Administrador" está marcado; esconde e limpa para o público externo.
+    function alternarCodigoAdmin() {
+        var marcado = document.querySelector('input[name="{{ login_form.tipo_acesso.name }}"]:checked');
+        var ehAdmin = marcado && marcado.value === '{{ PERFIL_ADMIN }}';
+        var bloco = document.getElementById('bloco-codigo-admin');
+        bloco.hidden = !ehAdmin;
+        if (!ehAdmin) { document.getElementById('{{ login_form.codigo_admin.id }}').value = ''; }
+    }
+    document.addEventListener('DOMContentLoaded', alternarCodigoAdmin);
+</script>
 {% endblock %}

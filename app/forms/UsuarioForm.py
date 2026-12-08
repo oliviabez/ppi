@@ -1,5 +1,5 @@
 from flask_wtf import FlaskForm
-from wtforms import StringField, PasswordField, SelectField, SubmitField
+from wtforms import StringField, PasswordField, SelectField, RadioField, SubmitField
 from wtforms.validators import DataRequired, Length, EqualTo, Optional
 from app.constantes import PERFIL_PUBLICO, PERFIL_ADMIN
 from app.forms.validators import Email
@@ -24,8 +24,12 @@ class LoginForm(FlaskForm):
     """Login (usar com prefix='login')."""
     email = StringField('E-mail', validators=[DataRequired(), Email()])
     senha = PasswordField('Senha', validators=[DataRequired()])
-    # Só administradores precisam preencher (a checagem é feita na rota).
-    codigo_admin = StringField('Código de administrador (só para administradores)',
+    # Como a pessoa quer entrar. O campo do código só aparece na tela quando 'admin' está marcado.
+    tipo_acesso = RadioField('Entrar como',
+                             choices=[(PERFIL_PUBLICO, 'Público externo'), (PERFIL_ADMIN, 'Administrador')],
+                             default=PERFIL_PUBLICO, validators=[DataRequired()])
+    # Só é exigido quando tipo_acesso = administrador (a checagem é feita na rota).
+    codigo_admin = StringField('Código de administrador',
                                validators=[Optional(), Length(max=100)])
     submit = SubmitField('Entrar')
 

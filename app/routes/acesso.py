@@ -5,6 +5,7 @@ from app.forms import UsuarioForm, LoginForm, EsqueciSenhaForm, ConfirmarCadastr
 from app.services import (UsuarioService, EmailService, VerificacaoService, AuthService, SuapAuthError,
                           mensagens_email)
 from app.utils import exigir_csrf, pagina_inicial
+from app.constantes import PERFIL_ADMIN
 
 bp = Blueprint('acesso', __name__)
 
@@ -24,6 +25,16 @@ def index():
         return redirect(pagina_inicial(g.usuario))
     else:
         return redirect(url_for('acesso.auth'))
+    
+def _tipo_de_acesso_confere(usuario, login_form):
+    """Confere se a conta combina com a opção marcada na tela de login.
+    - 'Administrador': a conta precisa ser admin E o código de administrador precisa estar certo.
+    - 'Público externo': a conta NÃO pode ser admin (admin entra marcando a opção de administrador).
+    O código só é conferido para admin; público externo nunca precisa dele."""
+    eh_admin = usuario.perfil == PERFIL_ADMIN
+    if login_form.tipo_acesso.data == PERFIL_ADMIN:
+        return eh_admin and UsuarioService.codigo_admin_correto(login_form.codigo_admin.data)
+    return not eh_admin   
 
 
 @bp.route('/auth', methods=['GET', 'POST'])
@@ -38,18 +49,16 @@ def auth():
         if login_form.validate_on_submit():
             # Público externo e Administrador entram por aqui; Estudante entra pelo SUAP.
             usuario = UsuarioService.autenticar(login_form.email.data, login_form.senha.data)
-            # Administrador também precisa do código universal; quem não é admin ignora o campo.
-            if usuario and UsuarioService.codigo_admin_confere(usuario, login_form.codigo_admin.data):
+            if usuario and _tipo_de_acesso_confere(usuario, login_form):
                 _iniciar_sessao(usuario)
                 flash(f"Bem-vindo(a), {usuario.nome.split()[0]}!", "success")
                 return redirect(pagina_inicial(usuario))
             # Mensagem única de propósito: não revela se foi o e-mail, a senha ou o código que errou.
-            flash("E-mail, senha ou código de administrador incorretos. Estudantes entram pelo SUAP.", "danger")
+            flash("E-mail, senha, tipo de acesso ou código de administrador incorretos. Estudantes entram pelo SUAP.", "danger")
         else:
             flash("Erro ao realizar login. Preencha os campos corretamente.", "danger")
 
-    return render_template('auth/auth.html', login_form=login_form)
-
+    return render_template('auth/auth.html', login_form=login_form, PERFIL_ADMIN=PERFIL_ADMIN)
 
 @bp.route('/login/suap')
 def login_suap():
