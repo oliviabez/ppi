@@ -20,17 +20,12 @@ def _iniciar_sessao(usuario):
 
 @bp.route('/')
 def index():
-    # Quem não está logado já foi mandado para /auth pelo carregar_usuario().
     if g.usuario:
         return redirect(pagina_inicial(g.usuario))
     else:
         return redirect(url_for('acesso.auth'))
     
 def _tipo_de_acesso_confere(usuario, login_form):
-    """Confere se a conta combina com a opção marcada na tela de login.
-    - 'Administrador': a conta precisa ser admin E o código de administrador precisa estar certo.
-    - 'Público externo': a conta NÃO pode ser admin (admin entra marcando a opção de administrador).
-    O código só é conferido para admin; público externo nunca precisa dele."""
     eh_admin = usuario.perfil == PERFIL_ADMIN
     if login_form.tipo_acesso.data == PERFIL_ADMIN:
         return eh_admin and UsuarioService.codigo_admin_correto(login_form.codigo_admin.data)
@@ -62,7 +57,7 @@ def auth():
 
 @bp.route('/login/suap')
 def login_suap():
-    """Estudante: manda a pessoa para o SUAP (OAuth2)."""
+    """Estudante: manda a pessoa para o SUAP."""
     if g.usuario:
         return redirect(pagina_inicial(g.usuario))
     state = token_urlsafe(32)
@@ -71,8 +66,7 @@ def login_suap():
     try:
         url = AuthService.get_authorization_url(redirect_uri, state)
     except RuntimeError:
-        flash("O login com o SUAP ainda não foi configurado. Defina SUAP_CLIENT_ID e "
-              "SUAP_CLIENT_SECRET no arquivo .env.", "warning")
+        flash("O login com o SUAP ainda não foi configurado.", "warning")
         return redirect(url_for('acesso.auth'))
     return redirect(url)
 
