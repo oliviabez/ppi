@@ -22,7 +22,7 @@ def quiz():
     return render_template('quiz/quiz.html', temas=TEMAS_CONTEUDO, contagem=contagem)
 
 
-@bp.route('/quiz/tema/<tema>')
+@bp.route('/quiz/tema/<tema:tema>')
 def quiz_tema(tema):
     if g.usuario.perfil == PERFIL_ADMIN:
         return redirect(url_for('admin_quiz.admin_quiz_tema', tema=tema))

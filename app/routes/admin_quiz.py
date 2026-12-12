@@ -51,7 +51,7 @@ def admin_quizzes():
     return render_template('admin/admin_quizzes.html', cartoes=cartoes)
 
 
-@bp.route('/admin/quizzes/tema/<tema>')
+@bp.route('/admin/quizzes/tema/<tema:tema>')
 @perfis_permitidos(PERFIL_ADMIN)
 def admin_quiz_tema(tema):
     """Quizzes de UM conteúdo: criar vários, editar, excluir e ver as porcentagens."""
