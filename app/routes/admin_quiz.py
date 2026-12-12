@@ -38,7 +38,7 @@ def _form_quiz(quiz=None):
 @bp.route('/admin/quizzes')
 @perfis_permitidos(PERFIL_ADMIN)
 def admin_quizzes():
-    """Quadrinhos: um por conteúdo (tema). Cada um abre os quizzes daquele conteúdo."""
+    """Quadrinhos, cada um abre os quizzes daquele conteúdo."""
     QuizService.garantir_quiz_padrao()
     por_quiz = {q['titulo']: q for q in RespostaQuizService.por_quiz()}
     cartoes = []
