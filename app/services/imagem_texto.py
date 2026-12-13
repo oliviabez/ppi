@@ -1,9 +1,3 @@
-"""Imagens no meio do texto.
-
-O administrador coloca no texto e a imagem aparece naquele ponto
-(o número é a ordem da imagem na lista do conteúdo/página). As imagens que não forem citadas
-no texto aparecem no final, como antes.
-"""
 import os
 import re
 from flask import url_for
@@ -27,29 +21,27 @@ def url_imagem(arquivo):
 
 
 def marca(numero):
-    """Texto que o admin escreve para posicionar a imagem."""
+    """Mantida para compatibilidade com ao_remover."""
     return f'[imagem {numero}]'
 
 
 def numeros_usados(textos):
-    """Números das imagens citadas em uma lista de textos."""
-    return {int(n) for texto in textos for n in TOKEN.findall(texto or '')}
+    """Nenhuma imagem fica presa no meio do texto."""
+    return set()
 
 
 def ao_remover(texto, numero):
-    """Quando a imagem 'numero' é removida: apaga a marcação dela e as imagens seguintes
-    sobem um número (a [imagem 3] vira [imagem 2]), para o texto continuar certo sozinho."""
+    """Limpa eventuais marcações antigas ao excluir uma imagem."""
     def troca(m):
         n = int(m.group(1))
         return '' if n == numero else (marca(n - 1) if n > numero else m.group(0))
     limpo = TOKEN.sub(troca, texto or '')
-    return re.sub(r'<p[^>]*>\s*</p>', '', limpo)          # parágrafo que ficou vazio (páginas fixas)
+    return re.sub(r'<p[^>]*>\s*</p>', '', limpo)
 
 
 def livres(imagens, textos):
-    """Imagens que NÃO foram citadas no texto (vão para o final)."""
-    usados = numeros_usados(textos)
-    return [img for n, img in enumerate(imagens, start=1) if n not in usados]
+    """Todas as imagens vão sempre para o final do bloco/conteúdo."""
+    return list(imagens)
 
 
 def sem_marcas(texto):
@@ -75,37 +67,24 @@ def _paragrafo(texto):
 
 
 def texto_com_imagens(texto, imagens):
-    """Texto puro (conteúdos publicados) -> HTML seguro com parágrafos e as imagens nos lugares marcados."""
+    """Renderiza apenas o texto em parágrafos (as imagens vão todas para o final)."""
+    limpo = TOKEN.sub('', texto or '')
     saida = []
-    for bloco in _BLOCOS.split(texto or ''):
-        pos = 0
-        for m in TOKEN.finditer(bloco):
-            antes = bloco[pos:m.start()].strip()
-            if antes:
-                saida.append(_paragrafo(antes))
-            n = int(m.group(1))
-            if 1 <= n <= len(imagens):
-                saida.append(figura(imagens[n - 1]))
-            pos = m.end()
-        resto = bloco[pos:].strip()
-        if resto:
-            saida.append(_paragrafo(resto))
+    for bloco in _BLOCOS.split(limpo):
+        parte = bloco.strip()
+        if parte:
+            saida.append(_paragrafo(parte))
     return Markup('').join(saida)
 
 
 def html_com_imagens(html, imagens):
-    """HTML das páginas fixas (já limpo pelo sanitizar) -> troca [imagem N] pela figura."""
-    def troca(m):
-        n = int(m.group(1))
-        return str(figura(imagens[n - 1])) if 1 <= n <= len(imagens) else ''
-    html = _PARAGRAFO_SO_COM_TOKEN.sub(troca, html or '')
-    return Markup(TOKEN.sub(troca, html))
+    """Remove qualquer [imagem N] do meio do HTML (as imagens vão todas para o final)."""
+    html = _PARAGRAFO_SO_COM_TOKEN.sub('', html or '')
+    return Markup(TOKEN.sub('', html))
 
 
-# ── Editor visual do administrador: a imagem aparece de verdade dentro da caixa de edição ──
+# ── Editor visual do administrador ──
 def figura_editor(img):
-    """Imagem como aparece NA CAIXA DE EDIÇÃO (o administrador vê a figura, não um código).
-    Na hora de salvar, o JavaScript troca a figura de volta por [imagem N]."""
     legenda = (Markup('<figcaption>%s</figcaption>') % img.legenda) if img.legenda else Markup('')
     return Markup('<figure class="figura-editor" contenteditable="false" data-img="%s">'
                   '<img src="%s" alt="%s" draggable="false">%s'
@@ -115,7 +94,6 @@ def figura_editor(img):
 
 
 def texto_para_editor(texto, imagens):
-    """Conteúdo publicado (texto puro) -> HTML da caixa de edição: parágrafos + figuras."""
     saida = []
     for bloco in _BLOCOS.split(texto or ''):
         pos = 0
@@ -134,7 +112,6 @@ def texto_para_editor(texto, imagens):
 
 
 def html_para_editor(html, imagens):
-    """Seção de página fixa (HTML) -> HTML da caixa de edição. Passa pela mesma limpeza do salvamento."""
     from app.services.sanitizar import limpar_html
     html = limpar_html(html)
 
