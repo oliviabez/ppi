@@ -34,10 +34,10 @@
                             <label class="form-label">Texto do conteúdo</label>
                             {{ editor_texto('texto', texto|texto_para_editor([]), 'texto', imagem=False) }}
                             {% if erro_texto %}<div class="field-error mb-2">{{ erro_texto }}</div>{% endif %}
-                            <p class="form-text mt-1">Escreva normalmente; aperte Enter para começar um novo parágrafo. Depois de publicar, em <strong>Editar</strong>, você escolhe em que ponto do texto cada imagem aparece.</p>
+                            <p class="form-text mt-1">Escreva normalmente; aperte Enter para começar um novo parágrafo. Depois de publicar, em <strong>Editar</strong>, você cria outro bloco de texto caso queira que a imagem fique no meio do conteúdo.</p>
                         </div>
                         <div class="mb-3">
-                            <label class="form-label" for="imagens">Imagens (opcional — PNG, JPG, GIF ou WEBP, até 5 MB cada; ficam no final do texto até você posicioná-las)</label>
+                            <label class="form-label" for="imagens">Imagens (opcional — PNG, JPG, GIF ou WEBP, até 5 MB cada.)</label>
                             <input class="form-control" type="file" id="imagens" name="imagens" accept="image/png,image/jpeg,image/gif,image/webp" multiple />
                         </div>
                         <div class="mb-4">
