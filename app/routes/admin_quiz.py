@@ -54,7 +54,7 @@ def admin_quizzes():
 @bp.route('/admin/quizzes/tema/<tema:tema>')
 @perfis_permitidos(PERFIL_ADMIN)
 def admin_quiz_tema(tema):
-    """Quizzes de UM conteúdo: criar vários, editar, excluir e ver as porcentagens."""
+    """Quizzes de um conteúdo: criar vários, editar, excluir e ver as porcentagens."""
     if tema not in dict(TEMAS_CONTEUDO):
         abort(404)
     QuizService.garantir_quiz_padrao()

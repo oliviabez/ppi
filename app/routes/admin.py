@@ -1,6 +1,7 @@
 """Administrador: conteúdos, imagens e respostas às dúvidas."""
 from flask import Blueprint, render_template, request, flash, redirect, url_for, g, abort, jsonify
 from app.constantes import PERFIL_ESTUDANTE, PERFIL_ADMIN, PERFIL_PUBLICO, PAGINAS_FIXAS, TIPO_COMENTARIO
+from app.services.imagem_texto import url_imagem
 from app.forms import PublicacaoForm, RespostaForm
 from app.services import (UsuarioService, ConteudoService, FeedbackService, EmailService, ImagemService,
                           RespostaService, PaginaService, filtro, mensagens_email)
@@ -15,8 +16,12 @@ def _ajax():
 
 
 def _imagem_json(img):
-    return {'id': img.id, 'url': url_for('static', filename='uploads/' + img.arquivo),
-            'legenda': img.legenda or '', 'excluir_url': url_for('admin.admin_imagem_excluir', imagem_id=img.id)}
+    return {
+        'id': img.id,
+        'url': url_imagem(img.arquivo),
+        'legenda': img.legenda or '',
+        'excluir_url': url_for('admin.admin_imagem_excluir', imagem_id=img.id),
+    }
 
 
 def _upload_ajax(conteudo_id, pagina):
@@ -181,7 +186,6 @@ def admin_imagem_excluir(imagem_id):
     lista = ImagemService.listar_conteudo(conteudo_id) if conteudo_id else ImagemService.listar_pagina(pagina)
     numero = next(i for i, outra in enumerate(lista, start=1) if outra.id == img.id)
     ImagemService.excluir(img)
-    # o texto acompanha: some a marcação desta imagem e as seguintes sobem um número
     if conteudo_id:
         ConteudoService.ajustar_marcas(conteudo_id, numero)
     else:

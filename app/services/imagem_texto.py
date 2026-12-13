@@ -1,9 +1,10 @@
 """Imagens no meio do texto.
 
-O administrador escreve [imagem 1], [imagem 2]... no texto e a imagem aparece naquele ponto
+O administrador coloca no texto e a imagem aparece naquele ponto
 (o número é a ordem da imagem na lista do conteúdo/página). As imagens que não forem citadas
 no texto aparecem no final, como antes.
 """
+import os
 import re
 from flask import url_for
 from markupsafe import Markup
@@ -11,6 +12,18 @@ from markupsafe import Markup
 TOKEN = re.compile(r'\[\s*imagem\s+(\d+)\s*\]', re.I)
 _PARAGRAFO_SO_COM_TOKEN = re.compile(r'<p[^>]*>\s*\[\s*imagem\s+(\d+)\s*\]\s*</p>', re.I)
 _BLOCOS = re.compile(r'\n\s*\n')
+
+
+def url_imagem(arquivo):
+    if not arquivo:
+        return ''
+    if arquivo.startswith('http://') or arquivo.startswith('https://'):
+        return arquivo
+    base_url = (os.environ.get('SUPABASE_URL') or '').rstrip('/')
+    balde = os.environ.get('SUPABASE_BUCKET') or 'uploads'
+    if base_url:
+        return f"{base_url}/storage/v1/object/public/{balde}/{arquivo.lstrip('/')}"
+    return url_for('static', filename='uploads/' + arquivo.lstrip('/'))
 
 
 def marca(numero):
@@ -49,7 +62,7 @@ def figura(img):
     legenda = (Markup('<figcaption class="small mt-1"><em>%s</em></figcaption>') % img.legenda
                if img.legenda else '')
     return Markup('<figure class="figura-conteudo"><img class="img-fluid rounded" src="%s" alt="%s" '
-                  'loading="lazy">%s</figure>') % (url_for('static', filename='uploads/' + img.arquivo),
+                  'loading="lazy">%s</figure>') % (url_imagem(img.arquivo),
                                                     img.legenda or 'Imagem do conteúdo', legenda)
 
 
@@ -97,7 +110,7 @@ def figura_editor(img):
     return Markup('<figure class="figura-editor" contenteditable="false" data-img="%s">'
                   '<img src="%s" alt="%s" draggable="false">%s'
                   '<button type="button" class="figura-tirar" title="Tirar a imagem do texto">&times;</button>'
-                  '</figure>') % (img.id, url_for('static', filename='uploads/' + img.arquivo),
+                  '</figure>') % (img.id, url_imagem(img.arquivo),
                                   img.legenda or 'Imagem', legenda)
 
 
