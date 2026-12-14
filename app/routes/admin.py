@@ -16,6 +16,7 @@ def _ajax():
 
 
 def _imagem_json(img):
+    # Converte o objeto da imagem em um dicionário JSON para o JavaScript exibir na tela.
     return {
         'id': img.id,
         'url': url_imagem(img.arquivo),
@@ -60,7 +61,6 @@ def _processar_uploads(conteudo_id, pagina):
 def admin():
     form = PublicacaoForm()
     texto, erro_texto = '', None
-
     if request.method == 'POST':
         texto = ConteudoService.ler_texto(request.form)      # mantém o que foi digitado se algo der errado
         if form.validate_on_submit():

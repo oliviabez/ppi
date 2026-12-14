@@ -4,9 +4,7 @@ from app.constantes import PAGINAS_FIXAS
 from app.models.conteudo import Conteudo
 from app.services.imagem_texto import ao_remover
 
-MAX_CAIXAS = 30
 MAX_TEXTO = 30000
-_BLOCOS = re.compile(r'\n\s*\n')
 
 
 class ConteudoService:
@@ -72,20 +70,3 @@ class ConteudoService:
         """Texto único enviado pelo editor visual (campo 'texto'): parágrafos separados por linha em branco."""
         texto = (form.get('texto') or '').replace('\r\n', '\n').replace('\r', '\n')
         return re.sub(r'\n{3,}', '\n\n', texto).strip()[:MAX_TEXTO]
-
-    # ── (antigo) caixas de texto do formulário (cada caixa vira um bloco; blocos são separados por linha em branco) ──
-    @staticmethod
-    def ler_caixas(form):
-        """Lê as caixas (caixa_1, caixa_2...) de um formulário. Caixas vazias são ignoradas."""
-        total = min(form.get('total_caixas', type=int) or 0, MAX_CAIXAS)
-        caixas = (form.get(f'caixa_{i}', '').strip() for i in range(1, total + 1))
-        return [c for c in caixas if c]
-
-    @staticmethod
-    def juntar_caixas(caixas):
-        return '\n\n'.join(caixas)
-
-    @staticmethod
-    def caixas_do_texto(texto):
-        """Divide o texto salvo em caixas para a edição (uma caixa por bloco)."""
-        return [b.strip() for b in _BLOCOS.split(texto or '') if b.strip()] or ['']
