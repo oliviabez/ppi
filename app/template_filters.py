@@ -9,7 +9,7 @@ from app.utils import recente as _recente
 
 @app.template_filter('data_br')
 def data_br(valor):
-    return valor.strftime('%d/%m/%Y %H:%M') if valor else ''
+    return valor.strftime('%d/%m/%Y') if valor else ''
 
 
 @app.template_filter('rotulo_perfil')
