@@ -9,7 +9,7 @@ from app.utils import perfis_permitidos, exigir_csrf, recente
 
 bp = Blueprint('admin', __name__)
 
-
+# Detecta se a requisição veio do editor visual (fetch), para responder em JSON em vez de recarregar a página.
 def _ajax():
     """O editor visual envia/remove imagens sem recarregar a página (e sem perder o texto digitado)."""
     return request.headers.get('X-Requested-With') == 'fetch'
@@ -24,7 +24,7 @@ def _imagem_json(img):
         'excluir_url': url_for('admin.admin_imagem_excluir', imagem_id=img.id),
     }
 
-
+# Faz o upload de imagens via fetch e devolve em JSON só as imagens novas e os erros.
 def _upload_ajax(conteudo_id, pagina):
     listar = (lambda: ImagemService.listar_conteudo(conteudo_id)) if conteudo_id else \
              (lambda: ImagemService.listar_pagina(pagina))
@@ -36,7 +36,7 @@ def _upload_ajax(conteudo_id, pagina):
                                             conteudo_id=conteudo_id, pagina=pagina)
     return jsonify(imagens=[_imagem_json(i) for i in listar() if i.id not in antes], erros=erros)
 
-
+# Faz o upload pelo formulário comum, mas avisa o admin se nenhum arquivo foi escolhido.
 def _processar_uploads_ou_avisar(conteudo_id, pagina):
     """Salva as imagens enviadas; se nenhum arquivo foi escolhido, avisa o admin."""
     if not any(arq.filename for arq in request.files.getlist('imagens')):
@@ -44,7 +44,7 @@ def _processar_uploads_ou_avisar(conteudo_id, pagina):
         return
     _processar_uploads(conteudo_id, pagina)
 
-
+# Salva as imagens enviadas e mostra mensagens com a quantidade adicionada e os erros.
 def _processar_uploads(conteudo_id, pagina):
     salvas, erros = ImagemService.salvar_uploads(
         request.files.getlist('imagens'), request.form.get('legenda_imagens', ''),
@@ -55,7 +55,7 @@ def _processar_uploads(conteudo_id, pagina):
         flash(erro, "danger")
     return salvas
 
-
+# Painel principal do admin: publica novos conteúdos (POST) e lista conteúdos, feedbacks e usuários (GET).
 @bp.route('/admin', methods=['GET', 'POST'])
 @perfis_permitidos(PERFIL_ADMIN)
 def admin():
@@ -86,7 +86,7 @@ def admin():
                            conteudos=conteudos, novos_de_outros=novos_de_outros, feedbacks=feedbacks,
                            respostas=RespostaService.mapa(feedbacks), paginas_fixas=PAGINAS_FIXAS)
 
-
+# Edita uma publicação existente: carrega os dados atuais e salva as alterações.
 @bp.route('/admin/conteudo/<int:conteudo_id>/editar', methods=['GET', 'POST'])
 @perfis_permitidos(PERFIL_ADMIN)
 def admin_editar(conteudo_id):
@@ -108,7 +108,7 @@ def admin_editar(conteudo_id):
     return render_template('admin/admin_editar.html', form=form, conteudo=item, texto=texto,
                            erro_texto=erro_texto, imagens=ImagemService.listar_conteudo(conteudo_id))
 
-
+# Exclui uma publicação e as imagens dela (só via POST, com proteção CSRF).
 @bp.route('/admin/conteudo/<int:conteudo_id>/excluir', methods=['POST'])
 @perfis_permitidos(PERFIL_ADMIN)
 def admin_excluir(conteudo_id):
@@ -119,7 +119,7 @@ def admin_excluir(conteudo_id):
     flash("Conteúdo excluído.", "info")
     return redirect(url_for('admin.admin'))
 
-
+# Responde a dúvida de um estudante, salva a resposta e avisa o estudante por e-mail.
 @bp.route('/admin/comentario/<int:comentario_id>/responder', methods=['GET', 'POST'])
 @perfis_permitidos(PERFIL_ADMIN)
 def admin_responder(comentario_id):
@@ -146,7 +146,7 @@ def admin_responder(comentario_id):
     return render_template('admin/admin_responder.html', form=form, item=item, autor=autor, previa=previa,
                            respostas=RespostaService.listar_do_comentario(comentario_id))
 
-
+# Recebe o upload de imagens de uma publicação (em JSON pelo editor ou com redirect pelo formulário).
 @bp.route('/admin/conteudo/<int:conteudo_id>/imagens', methods=['POST'])
 @perfis_permitidos(PERFIL_ADMIN)
 def admin_imagens_conteudo(conteudo_id):
@@ -158,7 +158,7 @@ def admin_imagens_conteudo(conteudo_id):
     _processar_uploads_ou_avisar(conteudo_id, None)
     return redirect(url_for('admin.admin_editar', conteudo_id=conteudo_id))
 
-
+# Gerencia as imagens das páginas fixas do site: lista (GET) e envia (POST).
 @bp.route('/admin/pagina/<chave>/imagens', methods=['GET', 'POST'])
 @perfis_permitidos(PERFIL_ADMIN)
 def admin_pagina_imagens(chave):
@@ -174,7 +174,7 @@ def admin_pagina_imagens(chave):
     return render_template('admin/admin_pagina_imagens.html', chave=chave, titulo=titulo, rota=rota,
                            imagens=ImagemService.listar_pagina(chave))
 
-
+# Remove uma imagem e reajusta as marcas no texto para as outras não mudarem de posição.
 @bp.route('/admin/imagem/<int:imagem_id>/excluir', methods=['POST'])
 @perfis_permitidos(PERFIL_ADMIN)
 def admin_imagem_excluir(imagem_id):
@@ -197,7 +197,7 @@ def admin_imagem_excluir(imagem_id):
         return redirect(url_for('admin.admin_editar', conteudo_id=conteudo_id))
     return redirect(url_for('admin.admin_pagina_imagens', chave=pagina))
 
-
+# Publica ou retira uma mensagem da página inicial, só se o autor tiver autorizado.
 @bp.route('/admin/feedback/<int:comentario_id>/publicar', methods=['POST'])
 @perfis_permitidos(PERFIL_ADMIN)
 def admin_feedback_publicar(comentario_id):
@@ -213,7 +213,7 @@ def admin_feedback_publicar(comentario_id):
         flash("Mensagem publicada no site." if publicar else "Mensagem retirada do site.", "success" if publicar else "info")
     return redirect(url_for('admin.admin') + '#feedbacks')
 
-
+# Exclui a conta de um Estudante ou Público externo (contas de admin são protegidas).
 @bp.route('/admin/usuario/<int:usuario_id>/excluir', methods=['POST'])
 @perfis_permitidos(PERFIL_ADMIN)
 def admin_usuario_excluir(usuario_id):
