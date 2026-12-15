@@ -12,7 +12,13 @@ from email.message import EmailMessage
 from email.utils import formataddr
 from flask import current_app
 
+"""Envia um e-mail de texto simples pelo servidor SMTP configurado.
 
+        - destino: e-mail de quem vai receber.
+        - reply_to (opcional): para onde vai a resposta quando o destinatário clicar em "Responder".
+        Sem SMTP_HOST (modo dev), não envia: só imprime o e-mail no log e devolve True.
+        Devolve True se foi enviado (ou impresso) e False se o servidor recusou ou a conexão falhou.
+        """
 class EmailService:
     @classmethod
     def enviar(cls, destino, assunto, texto, reply_to=None):
@@ -50,8 +56,14 @@ class EmailService:
                                      cfg['SMTP_USUARIO'])
             return False
 
+
     @staticmethod
     def _login_e_envio(servidor, cfg, msg):
         if cfg.get('SMTP_USUARIO'):
             servidor.login(cfg['SMTP_USUARIO'], cfg['SMTP_SENHA'])
         servidor.send_message(msg)
+
+"""Passo final do envio, usado por 'enviar' (tanto na porta 465 quanto nas outras).
+
+        Faz login no servidor SMTP (se houver SMTP_USUARIO) e envia a mensagem já montada.
+        """
