@@ -77,7 +77,7 @@ def plano_estudos():
     duvidas = RespostaQuizService.duvidas_por_tema(g.usuario.id)
     # tempo disponível por dia e hora de início vêm da URL (?minutos=90&inicio=19:30)
     minutos, inicio = PlanoService.validar_parametros(request.args.get('minutos'), request.args.get('inicio'))
-    dias, enfase = PlanoService.montar(duvidas, ConteudoService.listar_todos(), minutos, inicio)
+    dias, enfase = PlanoService.montar(duvidas, minutos, inicio)
     return render_template('shared/plano.html', dias=dias, enfase=enfase, duvidas=duvidas, minutos=minutos,
                            inicio=inicio, opcoes_minutos=PlanoService.OPCOES_MINUTOS,
                            total_semana=sum(d['total'] for d in dias))
