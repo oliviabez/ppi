@@ -19,6 +19,15 @@ _MIME_POR_EXT = {
     'webp': 'image/webp',
 }
 
+#Como a Vercel não guarda arquivos, as imagens vão para o Supabase Storage. O servidor envia o arquivo por 
+# API usando uma chave secreta guardada em variável de ambiente,
+#e no banco salvamos só o nome do arquivo. Para exibir, o site monta o link público do bucket
+
+# No upload, o arquivo vai para o Supabase e o banco guarda só o nome.
+#  Na hora de mostrar, o site junta o endereço
+#  do projeto, o nome da pasta e o nome do arquivo para formar o link. 
+# O navegador baixa a imagem direto do Supabase.
+
 
 def _tipo_real(cabecalho):
     """Descobre o tipo pelos primeiros bytes (não confia só na extensão do nome)."""
